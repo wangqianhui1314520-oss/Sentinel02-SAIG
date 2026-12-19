@@ -17,3 +17,27 @@ main{margin:auto;width:94%;max-width:1640px}.head{justify-content:space-between;
 dialog{width:min(92vw,750px);margin:auto;color:var(--light);max-height:90vh;overflow-y:auto}dialog::backdrop{background:#040913be}#content{padding:0 18px 18px}#content>img{width:100%;max-height:48vh;object-fit:contain}#content section{padding:12px;border-top:1px solid var(--line);overflow-wrap:anywhere}#content section img{width:115px;float:left;margin-right:14px}#content section::after{content:'';display:block;clear:both}#content textarea{margin-bottom:14px}
 @media(max-width:1000px){.layout{grid-template-columns:100%}.head{align-items:flex-start;flex-direction:column}.stage{height:42vh}aside{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}.head{padding:14px 0}header{gap:9px}.bar{gap:8px;padding:8px 10px}}
 @media(max-width:710px){aside{display:block}.stage{height:34vh}header small,header em{display:none}header{height:52px}.buttons button,header button{font-size:12px;padding:8px 10px}h1{font-size:21px}.layout{gap:0}.bar{font-size:11px}#when{font-size:10px}.status{gap:5px}#film{padding:0 9px 10px}}
+/* ---- 浅色主题 ---- */
+:root[data-theme=light]{--a:#0e8f74;--muted:#5b6b7a;--light:#17242f;--base:#f2f5f8;--line:#d4dde5;--panel:#ffffff;--hot:#b45309;color-scheme:light}
+[data-theme=light] header{background:#ffffff}
+[data-theme=light] em{background:#e3f2ee;color:var(--a)}
+[data-theme=light] button,[data-theme=light] select,[data-theme=light] input,[data-theme=light] textarea{background:#ffffff;color:var(--light);border-color:#c3cfd9}
+[data-theme=light] button:hover{background:#eef9f6}
+[data-theme=light] button.primary{color:#ffffff}
+[data-theme=light] button.flat{color:#33606d}
+[data-theme=light] .stage{background-color:#e8edf2;background-image:radial-gradient(#c9d4dd 1px,transparent 1px)}
+[data-theme=light] #feedback,[data-theme=light] .alert,[data-theme=light] #notice{background:#e5f4f1;color:#0d5c50}
+[data-theme=light] #feedback.hot,[data-theme=light] #notice{color:#8a4b0f;background:#fdeeda}
+[data-theme=light] .thumb{background:#dfe6ec}
+[data-theme=light] .thumb span{background:#ffffffd9;color:#22303c}
+[data-theme=light] .thumb.warn span{background:#f3c9a0;color:#5b3413}
+[data-theme=light] .form input:not([type=checkbox]),[data-theme=light] .form select,[data-theme=light] textarea{background:#ffffff}
+[data-theme=light] #toast{background:#ffffff;color:#17242f}
+[data-theme=light] dialog::backdrop{background:#9aa7b2be}
+[data-theme=light] .bar small{color:#5b6b7a}
+[data-theme=light] #chart svg text{fill:#5b6b7a}
+[data-theme=light] #empty{color:#5b6b7a}
+/* ---- 手机 / 触控 ---- */
+#scene{touch-action:manipulation}
+@media(max-width:710px){button,select,input{min-height:38px}.buttons button{min-height:40px}#film .thumb{width:88px;height:58px}.head .buttons{width:100%}.head .buttons button{flex:1}}
+@media(max-width:480px){.form{grid-template-columns:1fr}h1{font-size:19px}#stats{flex-wrap:wrap;gap:8px}#stats>div{min-width:30%}.thumb{width:80px;height:54px}header{padding:0 4%}.bar{padding:8px 10px}.pad{padding:0 10px 12px}#feedback,[data-theme=light] #feedback{margin:0 10px 12px}.stage{height:40vh}}

@@ -1,0 +1,5 @@
+local/
+models/yolox_l.onnx
+__pycache__/
+*.pyc
+
