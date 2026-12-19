@@ -15,6 +15,9 @@ def create_cfg(d):
     for name in ('roi','exclude'):
         p=d[name]
         if not 3<=len(p)<=32 or not all(len(pt)==2 and all(0<=x<=1 for x in pt) for pt in p) or cv2.contourArea(np.array(p,np.float32))<.0001:raise ValueError('区域至少需要三个有效顶点')
+    w=d.get('walk')
+    if w is not None:
+        if not isinstance(w,list) or (w and (not 3<=len(w)<=32 or not all(isinstance(pt,list) and len(pt)==2 and all(0<=x<=1 for x in pt) for pt in w) or cv2.contourArea(np.array(w,np.float32))<.0001)):raise ValueError('步行区至少需要三个有效顶点')
     datetime.fromisoformat(d['stamp'])
     return d
 def api(path,d):

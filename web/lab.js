@@ -10,7 +10,7 @@ async function api(path,data){
  let resp=await fetch('/api/'+path,data?{method:'POST',headers:{'X-Sentinel':'1'},body:data instanceof Blob?data:JSON.stringify(data)}:{});
  let r=await resp.json();if(!resp.ok)throw Error(r.error||'服务请求失败');return r
 }
-function defaults(){return {interval:info.interval,camera:'A',roi:id==='05'?[[.06,.65],[.94,.65],[.94,.98],[.06,.98]]:[[.13,.22],[.88,.22],[.88,.98],[.13,.98]],exclude:[[.54,.45],[.91,.45],[.91,.92],[.54,.92]],rise:2,window:40,minimum:3,radius:.36,begin:'09:00',end:'18:00',dwell:id==='05'?20:10,speed:12,confidence:id==='06'?.4:.32,size:6,whitelist:false,timeMute:false,independent:false,precise:false,motoBike:false}}
+function defaults(){return {interval:info.interval,camera:'A',roi:id==='05'?[[.06,.65],[.94,.65],[.94,.98],[.06,.98]]:[[.13,.22],[.88,.22],[.88,.98],[.13,.98]],walk:[],exclude:[[.54,.45],[.91,.45],[.91,.92],[.54,.92]],rise:2,window:40,minimum:3,radius:.36,begin:'09:00',end:'18:00',dwell:id==='05'?20:10,speed:12,confidence:id==='06'?.4:.32,size:6,whitelist:false,timeMute:false,independent:false,precise:false,motoBike:false}}
 function stamp(i){return local(new Date(new Date(params.stamp).getTime()+i*params.interval*1000)).replace('T',' ')}
 function save(){localStorage.setItem('preferences',JSON.stringify({...params,stamp:undefined}))}
 function controls(){
@@ -36,7 +36,7 @@ function controls(){
    save();invalidate()
   }
  }
- $('region').hidden=!['02','05'].includes(id);$('exclude').hidden=id!=='05';$('intervalWrap').hidden=id==='06'
+ $('region').hidden=!['02','05'].includes(id);$('walk').hidden=id!=='02';$('exclude').hidden=id!=='05';$('intervalWrap').hidden=id==='06'
 }
 function invalidate(){job++;busy=false;for(let f of frames)f.r=null;render();txt('progress','参数已更新 · 请重新分析')}
 function outline(poly,stroke,fill,closed=true){
@@ -52,6 +52,7 @@ function paint(){
  if($('show').checked||drawing){
  if(!$('region').hidden){
   if(drawing!=='roi')outline(params.roi,'#61dffb','#00c2ff19');
+  if(id==='02'&&(params.walk||[]).length&&drawing!=='walk')outline(params.walk,'#ffb454','#ff9f2e22');
   if(id==='05'&&params.whitelist&&drawing!=='exclude')outline(params.exclude,'#b899ff','#5820c551');
   if(drawing)outline(points,'#fcdb74','#fee87820',false)
  }
@@ -91,7 +92,7 @@ function render(){
  $('run').disabled=!f||!!drawing;$('push').hidden=window===parent;
  for(let k of ['review','push','csv'])$(k).disabled=!r||busy||!!drawing;
  for(let k of ['save','back','next'])$(k).disabled=!f;
- for(let el of document.querySelectorAll('.config input,.config select,#restore,#roi,#exclude'))el.disabled=busy||!!drawing;
+ for(let el of document.querySelectorAll('.config input,.config select,#restore,#roi,#walk,#exclude'))el.disabled=busy||!!drawing;
  $('stats').innerHTML=Object.entries(r?.metrics||{}).map(([k,v])=>`<div><b>${esc(v)}</b><span>${esc(k)}</span></div>`).join('');
  $('feedback').classList.toggle('hot',!!r?.alarm);
  $('feedback').innerHTML=r?`<b>${r.alarm?'●  请人工复核':'本张未触发提示'}</b>${esc(r.detail)}`:busy?'正在本机推理…':'选择示例或导入新图，点击「开始分析」。';
@@ -149,7 +150,7 @@ function upload(files){
 function draw(k){if(!frames.length)return toast('请先载入图片');drawing=k;points=[];$('end').hidden=$('cancel').hidden=$('notice').hidden=false;txt('notice','点击图片依次添加 3–32 个顶点，完成后将自动保存。');render()}
 st.onclick=e=>{if(!drawing||points.length>=32)return;let b=st.getBoundingClientRect();points.push([(e.clientX-b.left)/b.width,(e.clientY-b.top)/b.height]);paint()};
 function finishDraw(){drawing='';points=[];$('end').hidden=$('cancel').hidden=$('notice').hidden=true}
-on('roi',()=>draw('roi'));on('exclude',()=>draw('exclude'));on('cancel',()=>{finishDraw();render()});
+on('roi',()=>draw('roi'));on('walk',()=>draw('walk'));on('exclude',()=>draw('exclude'));on('cancel',()=>{finishDraw();render()});
 on('end',()=>{if(points.length<3)return toast('至少绘制三个点');params[drawing]=points;if(drawing==='exclude')params.whitelist=true;finishDraw();save();controls();invalidate()});
 function download(name,blob){let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
 function modal(title,html){txt('dialogTitle',title);$('content').innerHTML=html;$('modal').showModal()}

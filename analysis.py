@@ -23,6 +23,7 @@ def item(b,label,hot=False):
 def traffic(objs,state,t,c):
     names={0:'行人',1:'非机动车',2:'机动车',3:'摩托类',5:'机动车',7:'机动车'}
     tally=[0,0,0]; vehicles=[]; boxes=[]; people=[]
+    walk=c.get('walk') or []
     for k,b in sorted(objs,key=lambda p:-p[1][4]):
         if k==0:
             people.append(foot(b));boxes.append(item(b,names[k]));tally[0]+=1
@@ -30,27 +31,30 @@ def traffic(objs,state,t,c):
         if any(iou(b,v['box'])>.53 for v in vehicles): continue
         kind=1 if k==1 or (k==3 and c.get('motoBike')) else 2
         p=foot(b); tally[kind]+=1
-        vehicles.append(dict(kind=kind,pt=p,box=b,zone=inside(p,c['roi']),coco=k))
+        in_walk=bool(walk) and inside(p,walk)
+        vehicles.append(dict(kind=kind,pt=p,box=b,zone=inside(p,c['roi']) or in_walk,walk=in_walk,coco=k))
     last=state.get('last',[])
     pairs=sorted((math.dist(v['pt'],u['pt']),i,j) for i,v in enumerate(vehicles) for j,u in enumerate(last) if u['kind']==v['kind'])
     matches={}; used=set()
     for dist,i,j in pairs:
         if dist<.36 and i not in matches and j not in used:
             matches[i]=(last[j],dist);used.add(j)
-    entered=fast=occupied=0
+    entered=fast=occupied=occupied_walk=0
     for i,v in enumerate(vehicles):
         prev,dist=matches.get(i,(None,0))
         new=v['zone'] and prev is not None and not prev['zone']
-        occupied+=int(v['zone'])
+        occupied+=int(v['zone']); occupied_walk+=int(v['walk'])
         dt=t-state.get('time',t)
         speed=dist/dt if dt>0 else 0
         quick=v['kind']==1 and speed>c['speed']/100 and sum(math.dist(p,v['pt'])<.32 for p in people)>=2
         entered+=int(new);fast+=int(quick)
-        label=('摩托类' if v.get('coco')==3 else '非机动车' if v['kind']==1 else '机动车')+(' · 驶入' if new else ' · 区内' if v['zone'] else '')
+        label=('摩托类' if v.get('coco')==3 else '非机动车' if v['kind']==1 else '机动车')
+        if new: label+=' · 驶入'+('步行区' if v['walk'] else '禁行区')
+        elif v['zone']: label+=' · '+('步行区' if v['walk'] else '区内')
         if quick:label+=' · 快速'
         boxes.append(item(v['box'],label,quick or v['zone']))
     state.update(last=vehicles,time=t,flow=state.get('flow',0)+len(vehicles)-len(matches),entries=state.get('entries',0)+entered)
-    return dict(boxes=boxes,alarm=bool(entered or fast),detail=f"禁行区内 {occupied} 辆 · 新驶入 {entered} · 快速穿行 {fast}。"+("未形成跨图观测，区内不等同于驶入。" if not matches else "速度为相对画幅位移，不是实际车速。"),metrics={'行人':tally[0],'非机动车':tally[1],'机动车':tally[2],'估算车流':state['flow'],'累计驶入':state['entries']},value=tally[1]+tally[2])
+    return dict(boxes=boxes,alarm=bool(entered or fast),detail=f"禁行区内 {occupied-occupied_walk} 辆 · 步行区内 {occupied_walk} 辆 · 新驶入 {entered} · 快速穿行 {fast}。"+("未形成跨图观测，区内不等同于驶入。" if not matches else "速度为相对画幅位移，不是实际车速。"),metrics={'行人':tally[0],'非机动车':tally[1],'机动车':tally[2],'估算车流':state['flow'],'累计驶入':state['entries']},value=tally[1]+tally[2])
 
 def gather(people,s,t,c):
     active=c.get('whitelist',False)
