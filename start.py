@@ -1,8 +1,12 @@
 from localweb import *
 from uuid import uuid4
-import analysis,vision,math,numpy as np,cv2
+import analysis,vision,math,zipfile,numpy as np,cv2
 lock=threading.Lock()
 sessions={}
+ARCH=DATA/'archive';ARCH.mkdir(exist_ok=True,parents=True)
+IMG_EXT=('.jpg','.jpeg','.png','.webp')
+MIME={'.jpg':'image/jpeg','.jpeg':'image/jpeg','.png':'image/png','.webp':'image/webp'}
+def natkey(s):return [int(t) if t.isdigit() else t for t in re.split(r'(\d+)',s)]
 with db() as c:
     c.execute('create table if not exists review(id integer primary key, ts text, camera text, captured text, label text, note text, result text, image blob)')
 def create_cfg(d):
@@ -21,6 +25,32 @@ def api(path,d):
             with db() as c:return [dict(r) for r in c.execute('select id, ts,camera,captured,label,note,result from review order by id desc limit 200')]
         if path.startswith('/api/photo/'):
             with db() as c:return c.execute('select image from review where id=?',(int(path.split('/')[-1]),)).fetchone()[0]
+        if path.startswith('/api/archive-file/'):
+            parts=path.split('/')
+            if len(parts)!=5:raise ValueError('路径不符')
+            token,name=parts[3],parts[4]
+            if not re.fullmatch(r'[0-9a-f]{32}',token) or name in ('.','..') or '/' in name or '\\' in name:raise ValueError('路径不符')
+            f=ARCH/token/name
+            if f.suffix.lower() not in IMG_EXT or not f.is_file():raise ValueError('整包图片不存在')
+            return (f.read_bytes(),MIME[f.suffix.lower()])
+    elif path=='/api/archive':
+        with zipfile.ZipFile(io.BytesIO(d)) as z:
+            names=[n for n in z.namelist() if not n.endswith('/') and '__MACOSX' not in n and Path(n).suffix.lower() in IMG_EXT]
+            names=sorted(names,key=natkey)
+            if not names:raise ValueError('整包内没有 jpg/png/webp 图片')
+            if len(names)>120:raise ValueError('整包最多 120 张图片')
+            token=uuid4().hex;out=ARCH/token;out.mkdir(parents=True,exist_ok=True)
+            total=0;kept=[]
+            for n in names:
+                data=z.read(n)
+                if len(data)>20*1024**2:continue
+                total+=len(data)
+                if total>300*1024**2:raise ValueError('整包解压后总量 ≤300MB')
+                vision._decode(data)
+                base=Path(n).name
+                (out/base).write_bytes(data);kept.append(base)
+            if not kept:raise ValueError('整包图片均超过单张 20MB 上限')
+            return {'token':token,'files':kept}
     elif path=='/api/new':
         with lock:
             if len(sessions)>=8:sessions.pop(next(iter(sessions)))

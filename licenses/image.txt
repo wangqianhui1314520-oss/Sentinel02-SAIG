@@ -26,3 +26,15 @@
    旁有木质长椅与蓝白条纹遮阳伞，远处海面与城市轮廓；无行人。
 
 校验：以上 SHA-256 与 验证/hashes.json 一致；替换或重新生成示例图后须同步更新本记录。
+
+# 真实高速车流连续帧（另存 02/演示序列-真实高速/ 与 02/演示序列-真实高速.zip，非 demo/）
+
+来源：Pexels 视频 "Cars On The Road"（视频 ID 4261469，作者 Jozef Papp），Pexels License（可免费使用，无需署名；此处仍注明来源）。真实拍摄高速公路上方固定机位，1 fps 抽帧（ffmpeg）取连续 5 帧，1920×1080；非 AI 合成、非监控画面。仅用于本机演示，不含人脸识别。
+
+001.jpg SHA-256 0e49796548d06db3e2eb7ab2f767440eb22541ddff8fbea30bcc1aead986d213
+002.jpg SHA-256 03311399ca27bf6c9e42cce876030ce6fefdedf45adf1077846651a90a9ac44e
+003.jpg SHA-256 c8accc7cf510409dd9b251543d0af337972a6c77d3dbb0a7dc6d54e937b34e07
+004.jpg SHA-256 ff18b5c4fba63489b1d15361b85a0c09c9ef711b674e0ab70b925136a7582de7
+005.jpg SHA-256 f999751d8910ce0b193b272c82abacda7006054f36e9eb8329aab1d0db6a3851
+zip SHA-256 8fa57253912a9bc653c022c54096017368061a04dd3db1e615bfc02bf866eef9（含上述 5 帧，平铺无目录）
+内容：双向四车道高速公路，左侧银色轿车+白色轻型卡车，右侧灰色/黑色轿车，逐帧向画面下方行驶；第 3 帧左侧黑色轿车进入左下禁行区。

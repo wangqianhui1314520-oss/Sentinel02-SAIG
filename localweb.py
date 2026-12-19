@@ -51,12 +51,14 @@ def serve(api):
                     if post:
                         if self.headers.get('X-Sentinel')!='1':raise ValueError('需要本地应用请求')
                         n=int(self.headers.get('Content-Length',0))
-                        if n<=0 or n>20*1024**2:raise ValueError('单次请求上限 20 MB')
+                        limit=200*1024**2 if path.startswith('/api/archive') else 20*1024**2
+                        if n<=0 or n>limit:raise ValueError('单次请求上限 %d MB'%(limit//1024**2))
                         raw=self.rfile.read(n)
-                        if not path.startswith('/api/frame/'):
+                        if not path.startswith(('/api/frame/','/api/archive')):
                             raw=json.loads(raw)
                             if not isinstance(raw,dict):raise ValueError('数据格式错误')
                     result=api(path,raw)
+                    if isinstance(result,tuple):return self.finish_resp(result[0],result[1])
                     if isinstance(result,bytes):return self.finish_resp(result,'image/jpeg')
                     return self.finish_resp(result)
                 if not post and re.fullmatch(r'/(?:[a-zA-Z0-9_.-]+|demo/[a-zA-Z0-9_.-]+)?',path):

@@ -167,7 +167,22 @@ on('close',()=>$('modal').close());on('save',()=>st.toBlob(b=>download(id+'-'+(a
 on('csv',()=>{let list=[['序号','点位','采集时间','来源','提示','明细','指标','耗时ms'],...frames.flatMap((f,i)=>f.r?[[i+1,params.camera,stamp(i),source(f),f.r.alarm?'是':'否',f.r.detail,JSON.stringify(f.r.metrics),f.r.ms]]:[])];download(id+'-分析结果.csv',new Blob(['\ufeff'+list.map(r=>r.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(',')).join('\r\n')],{type:'text/csv'}))});
 on('demo',example);on('run',run);on('back',()=>pick(at-1));on('next',()=>pick(at+1));on('show',paint);on('clear',()=>load([],false));on('import',()=>$('files').click());on('theme',()=>applyTheme(document.documentElement.dataset.theme==='light'?'dark':'light'));
 $('files').onchange=e=>{upload(e.target.files);e.target.value=''};
-window.ondragover=e=>e.preventDefault();window.ondrop=e=>{e.preventDefault();upload(e.dataTransfer.files)};
+async function zipImport(f){
+ if(!f)return;
+ if(f.size>200*1024**2)return toast('整包 ≤200MB');
+ try{
+  txt('progress','整包解包中…');
+  const r=await fetch('/api/archive',{method:'POST',headers:{'X-Sentinel':'1'},body:f});
+  const j=await r.json();if(!r.ok)throw new Error(j.error||'解包失败');
+  const blobs=[];
+  for(const name of j.files){const b=await (await fetch('/api/archive-file/'+j.token+'/'+encodeURIComponent(name))).blob();if(!b.size)throw new Error('取图失败 '+name);blobs.push(new File([b],name,{type:b.type||'image/jpeg'}))}
+  upload(blobs);toast('整包已解包 '+blobs.length+' 张，按文件名自然排序')
+ }catch(err){txt('progress','');toast(err.message)}
+}
+on('importZip',()=>$('zipfile').click());on('importDir',()=>$('dirfile').click());
+$('zipfile').onchange=e=>{const f=e.target.files[0];e.target.value='';zipImport(f)};
+$('dirfile').onchange=e=>{const fs=[...e.target.files].filter(f=>/\.(jpe?g|png|webp)$/i.test(f.name));e.target.value='';if(!fs.length)return toast('文件夹内没有 jpg/png/webp 图片');upload(fs)};
+window.ondragover=e=>e.preventDefault();window.ondrop=e=>{e.preventDefault();const fs=e.dataTransfer.files;if(fs.length===1&&/\.zip$/i.test(fs[0].name))zipImport(fs[0]);else upload(fs)};
 window.addEventListener('message',e=>{if(e.source===parent&&e.origin===parentOrigin&&e.data?.type==='sentinel-files'&&!busy&&Array.isArray(e.data.files))upload(e.data.files)});
 on('restore',()=>{params={...defaults(),stamp:local(new Date())};if(demo&&id==='02')params.independent=true;save();controls();invalidate()});
 (async()=>{applyTheme(localStorage.getItem('sentinel-theme')||'dark');info=await api('info');id=info.id;document.title='天枢 / '+info.title;txt('serial','LAB / '+id);txt('caption',info.caption);txt('title',info.title);txt('tips',info.tips);params={...defaults(),...JSON.parse(localStorage.getItem('preferences')||'{}')};example()})().catch(e=>toast(e.message));
