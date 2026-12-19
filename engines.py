@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
 """多模型候选融合引擎（仅随包 Apache-2.0 官方 YOLOX ONNX，本机 CPU）。
 
-默认 lmst = YOLOX-L 整图 + YOLOX-M 整图 + YOLOX-S 切片，经 fusion 融合，
+默认 mwst = YOLOX-M 整图 + YOLOX-S 2×2 重叠切片（本机单图 ≤1 秒）；
+可选 lmst = YOLOX-L 整图 + M 整图 + S 切片（精度更高、本机 >1 秒）。经 fusion 融合，
 在不引入 torch / AGPL 权重 / 跨题目录依赖的前提下提升小目标与重叠目标召回。
 输出与 analysis.candidates 约定一致：[(coco_id, [x1,y1,x2,y2,score] 归一化)]。
 """
@@ -26,8 +27,10 @@ ENGINE_STREAMS = {
     "st": ("sw", "st"), "mt": ("mw", "mt"), "lt": ("lw", "lt"),
     "lmst": ("lw", "mw", "st"), "lmt": ("lw", "mw", "mt"),
     "lwlt": ("lw", "lt"), "smst": ("sw", "mw", "st"),
+    "mwst": ("mw", "st"),
 }
-DEFAULT = "lmst"
+# 默认 mwst（M 整图 + S 切片）：本机实测单图 ≤1 秒；lmst 精度更高但本机 >1 秒，仅作可选档。
+DEFAULT = "mwst"
 PEAK = 0.5
 THREADS = min(8, os.cpu_count() or 4)
 
